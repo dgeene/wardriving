@@ -477,6 +477,8 @@ Acceptance:
 
 Dependencies: M0.
 
+Implemented: typed parser events/options, bounded content detection, streaming text parsing, coordinate/time/SSID normalization, raw-field retention, versioned fingerprints, encoding/date overrides and diagnostics. `main.py` now delegates to the parser; the obsolete deque algorithm and its duplicated test were removed. Legacy `Record`/`Session` helpers remain temporarily for compatibility, not as the ingestion path. Validation: all 40 tests pass, including public-parser fixture counts and CLI checks. Next milestone: M2 schema/migrations; parser output is not yet persisted.
+
 1. Add package skeleton, parser event types, error codes, and registry with NetStumbler text detection. Tests for extensionless files and rejected unknown/binary files.
 2. Extract header/tab/wrapper parsing from `main.py`. Preserve the CLI entry behavior temporarily; make parser functions independent of ORM/printing.
 3. Implement coordinate, identity, timestamp, encoding, and radio parsing with raw-field retention. Add edge-case tests in small groups.

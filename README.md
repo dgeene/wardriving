@@ -21,8 +21,19 @@ one MAC/SSID entry per session, with globally unique MAC records.
 - [Confirmed decisions and open assumptions](docs/decisions.md)
 - [NetStumbler formats and fixture baselines](docs/formats.md)
 
-M0 adds regression fixtures and input contracts. `main.py` is still the legacy
-print-only processor; database ingestion and the web app are not implemented yet.
+M0 establishes fixtures and input contracts. M1 adds a streaming NetStumbler
+parser in `wardriving/parsers/` and a print-only inspection CLI. Database ingestion
+and the web app are not implemented yet.
+
+```shell
+.venv/bin/python main.py sample_data/session1
+.venv/bin/python main.py path/to/scan.txt --encoding cp1252
+```
+
+Use `--date YYYY-MM-DD` only when the export lacks a date; explicit source date
+headers take precedence. The CLI preserves all valid source observations and
+returns a nonzero exit status for parsing errors. Exact duplicate collapsing is
+reserved for the later import service.
 
 ## Schema (legacy draft)
 

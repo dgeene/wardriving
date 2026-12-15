@@ -19,11 +19,8 @@ csv value positions
 12=last channel
 """
 import re
-import csv
 import hashlib
 from datetime import datetime
-from collections import deque
-import models
 
 pdate = r'\d{4}-\d{2}-\d{2}'
 pdata_field = r'\(\s*(.*?)\s*\)' # used for stripping away () from strings
@@ -91,52 +88,34 @@ class Session:
         return duration
 
 
-def main(filename):
-    queue_depth = 100
-    line_queue = deque(maxlen=queue_depth)
-    hash_set = set()
-
-    s = Session()
-    with open(filename, 'r', newline='', encoding='utf-8') as f:
-        for lnumber, line in enumerate(f, start=1):
-            if lnumber == 4:
-                dmatch = re.search(pdate, line)
-                date = dmatch.group()
-                s.scan_date = date
-                break
-            #print(line)
-        reader = csv.reader(f, delimiter='\t')
-        #reader = itertools.islice(reader, 2, None)
-        first_record = None
-        current_record = None
-        current_hash = None
-        duplicates = 0
-        for row in reader:
-            if not first_record:
-                first_record = True
-                s.first_record = Record(row)
-                current_hash = s.first_record.hashify()
-                line_queue.append((s.first_record, current_hash))
-                hash_set.add(current_hash)
-                continue
-            current_record = Record(row)
-            current_hash = current_record.hashify()
-            if current_hash in hash_set:
-                # skip duplicate entries
-                duplicates += 1
-                continue
-            line_queue.append((current_record, current_hash))
-            hash_set.add(current_hash)
-            if len(line_queue) > queue_depth:
-                _, old_hash = line_queue[0]
-                hash_set.discard(old_hash)
-            print(current_record)
-        s.last_record = current_record
-        print(f"Scan stats - Date:'{s.scan_date}' Scan Duration: '{s.duration}'")
-        print(f"Duplicate entries: {duplicates}")
-
+def main(filename, options=None):
+    """Inspect a capture without deduplicating or persisting observations."""
+    from wardriving.parsers.base import ParsedObservation, ParseIssue
+    from wardriving.parsers.registry import parse_file
+    count = 0
+    failed = False
+    for event in parse_file(filename, options):
+        if isinstance(event, ParsedObservation):
+            count += 1
+            print(f'{event.observed_at.isoformat()} {event.mac} {event.ssid!r}')
+        elif isinstance(event, ParseIssue):
+            print(f'{event.severity}: line {event.line_number}: {event.code}: {event.message}')
+            failed |= event.severity == 'error'
+    print(f'Observations: {count}')
+    return 1 if failed else 0
 
 
 if __name__ == '__main__':
-    #main('/home/anon/python/wardriving/sample_data/session1')
-    main('/home/anon/python/wardriving/sample_data/session7-nogps.txt')
+    import argparse
+    from datetime import date
+    from wardriving.parsers.base import ParseOptions
+    parser = argparse.ArgumentParser(description='Inspect NetStumbler text (no database writes)')
+    parser.add_argument('filename')
+    parser.add_argument('--encoding', default='utf-8-sig')
+    parser.add_argument('--date', type=date.fromisoformat, dest='date_override')
+    args = parser.parse_args()
+    try:
+        raise SystemExit(main(args.filename, ParseOptions(
+            encoding=args.encoding, date_override=args.date_override)))
+    except OSError as exc:
+        parser.exit(1, f'Cannot read input: {exc}\n')

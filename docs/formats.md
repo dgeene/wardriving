@@ -2,7 +2,9 @@
 
 ## Status and scope
 
-M0 establishes input facts and regression fixtures; it does **not** implement the new parser or importer. The current `main.py` is still the legacy print-only processor. M1 will implement the parser contract, and M3 will implement persistence/deduplication.
+M0 establishes input facts and regression fixtures. M1 implements streaming parsing in `wardriving/parsers/`; `main.py` delegates to it for print-only inspection. M3 will implement persistence/deduplication. Parser events include metadata updates, observations, and structured issues; callers must treat fatal issues as import failures even if earlier observations were emitted.
+
+Limits default to 65,536 bytes per line and 1,000,000 candidate records. Detection inspects at most 65,536 prefix bytes. Supported encoding overrides are UTF-8 (with optional BOM), ASCII, Windows-1252, and Latin-1. The date override supplies an absent date; explicit source headers take precedence. No input is silently decoded with replacement by the parser.
 
 First adapter: NetStumbler 0.4.0 tab-separated text, including files without extensions. Both supplied variants must be recognized by content:
 
