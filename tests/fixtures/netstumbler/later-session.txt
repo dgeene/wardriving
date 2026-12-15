@@ -1,0 +1,5 @@
+# $Creator: Network Stumbler Version 0.4.0
+# $Format: wi-scan summary with extensions
+# Latitude	Longitude	( SSID )	Type	( BSSID )	Time (GMT)	[ SNR Sig Noise ]	# ( Name )	Flags	Channelbits	BcnIntvl	DataRate	LastChannel
+# $DateGMT: 2020-01-03
+N 10.0000000	E 20.0000000	( Later name )	BSS	( 02:00:00:00:00:01 )	10:00:00 (GMT)	[ 15 64 49 ]	# (  )	0411	00000040	100	540	6

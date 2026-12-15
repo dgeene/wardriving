@@ -71,6 +71,7 @@ Confirmed by the user:
 - Preserve distinct observations beneath the unique session MAC/SSID entries.
 - This is a private localhost application, not a public or multi-user service.
 - This is a hobby project: thousands of records, potentially around one million, not country-wide coverage.
+- Start with a fresh database; no legacy data/schema conversion is required.
 
 See `docs/decisions.md` for the decision record. For sizing, interpret one million as approximate cumulative retained observations across sessions, not a required single-upload size; individual file sizes remain unknown. Keep the architecture simple and test this upper range before adding infrastructure. The table below marks confirmed choices; other entries remain recommended defaults, including sighting-marker semantics.
 
@@ -234,7 +235,7 @@ Session removal, if added later, deletes its networks/observations/issues and pr
 
 Alembic migrations are authoritative. Generate `create_database.sql` from the initial SQLite migration as a documented fresh-database snapshot, including schema version handling, and test that schema creation by either documented path is consistent. Future upgrades use Alembic, not rerunning the snapshot. Prefer documenting Alembic as the sole normal installation command.
 
-Before replacing existing models, check for real user databases. If there are any, back them up and design a migration/import path; never silently drop tables. Use Python `date`/`datetime`/`float` annotations rather than strings for typed columns. SQLite needs an explicit UTC serialization convention and tested UTC restoration on reads; `DateTime(timezone=True)` alone does not guarantee timezone-aware round trips.
+The user confirmed a fresh database: M2 creates the new schema through the initial Alembic migration, without a legacy data-conversion path. Future upgrades still use migrations. Never silently overwrite an existing database or drop unrelated tables. Use Python `date`/`datetime`/`float` annotations rather than strings for typed columns. SQLite needs an explicit UTC serialization convention and tested UTC restoration on reads; `DateTime(timezone=True)` alone does not guarantee timezone-aware round trips.
 
 ## 6. Parser and import contract
 
@@ -456,6 +457,10 @@ Work in dependency order. Each numbered task below should be a focused coding-mo
 ### M0 — Agree on contracts and fixture baselines
 
 Dependencies: none. No application behavior changes.
+
+Implementation progress: source contracts are documented in `docs/formats.md`; six fabricated fixtures and `tests/test_fixture_baselines.py` establish literal baselines; `requirements-dev.txt` supplies pytest. Map sighting semantics are an explicit implementation default in `docs/decisions.md`. The user confirmed starting with a fresh database, resolving the remaining migration question. M0 is complete; original application code and schema are unchanged.
+
+Validation: `.venv/bin/python -m pytest -q tests/test_fixture_baselines.py` passes 15 tests; `.venv/bin/python -m pytest -q` passes all 27 tests, including the original 12. The synthetic-only command documented in `docs/formats.md` passes 12 tests without reading private scans. Next task: M1.1, parser domain types and content-based format detection; do not treat the M0 source-inspection helpers as production parsing code.
 
 1. Review the confirmed retention/locality/scope choices in `docs/decisions.md`; record any further answers/defaults for section 3 and explicitly settle map semantics. Do not reopen confirmed choices without a concrete reason.
 2. Document the two text variants and measured counts in `docs/formats.md`. Create a small reproducible fixture-statistics test/helper without copying production parser logic into expected-value assertions.
