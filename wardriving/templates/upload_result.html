@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Import failed</h1>
+<p class="notice">{{ result.error_summary or 'No valid observations were imported.' }}</p>
+<p>No partial observation data was published.</p>
+<p><a href="/sessions/{{ result.session_id }}">Inspect this session and its diagnostics</a></p>
+<p><a href="/sessions">Upload again with corrected options and explicit retry</a></p>
+{% endblock %}

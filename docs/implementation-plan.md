@@ -1,6 +1,6 @@
 # Wardriving database implementation plan
 
-Status: implementation proposal with observation retention, private-localhost deployment, and hobby-scale scope confirmed by the user. Remaining defaults are identified below. No application or schema changes are made by this document.
+Status: M0 through M5 implemented; M6 stabilization, backup/restore and workload benchmarking are next. Observation retention, private-localhost deployment, fresh-database setup and hobby-scale scope are confirmed by the user. Remaining defaults are identified below.
 
 ## 1. Goal and scope
 
@@ -146,7 +146,8 @@ Names below are the new target schema, not a claim about existing tables.
 | `accepted_row_count`, `rejected_row_count` | nonnegative integers | Valid rows before deduplication vs rejected rows |
 | `observation_count`, `duplicate_row_count` | nonnegative integers | Distinct observations vs exact repeated records |
 | `network_count`, `located_observation_count` | nonnegative integers | List/map summaries |
-| `warning_count`, `error_summary` | integer / nullable text | Import outcome, not a stack trace |
+| `warning_count`, `error_count`, `omitted_issue_count` | nonnegative integers | All diagnostics counted even when detail retention is capped |
+| `error_summary` | nullable text | Import outcome, not a stack trace |
 
 Compute reported duration as `observed_end_at - observed_start_at` in seconds. Do not store elapsed time as SQL `Time`. For summary exports these bounds are only the range of exported timestamps, not necessarily the scanner's real start/end times. Derive GPS coverage (`none`, `partial`, `all`) from located vs retained observation counts; do not store an independently mutable boolean.
 
@@ -498,6 +499,10 @@ Acceptance:
 
 Dependencies: M0 and the M1 domain contract; can overlap parser hardening after that contract is stable.
 
+Implemented: five typed ORM models in `wardriving/models.py`, named constraints/indexes, UTC round-trip and finite-coordinate types, engine/session helpers with SQLite pragmas, initial Alembic revision `0001`, generated `create_database.sql`, schema diagram, and `python -m wardriving.cli init-db PATH`. Root `models.py` is now a compatibility re-export only. Initialization refuses nonempty unversioned databases; repeated upgrades preserve data. Added `error_count` and `omitted_issue_count` to support the already-planned capped-diagnostics contract.
+
+Validation: 69 database tests across in-memory/file SQLite and migration-specific cases; all 107 suite tests pass. Tests check commit/reload, identity/history, UTC conversion, coordinate/status/count/FK constraints, cascades/restriction, rollback, schema/ORM agreement, SQL snapshot equivalence, disposable downgrade/upgrade, and initialization safety. CLI fresh/repeated initialization and deterministic snapshot regeneration were also verified using temporary files. No user database or original scan was created/modified/deleted. Next: M3 shared transactional importer; no captures are persisted by the current inspection CLI.
+
 1. Implement the five ORM models with accurate types and constraints. Add engine/session helpers and SQLite pragmas.
 2. Add the initial Alembic migration and clean-database initialization command.
 3. Replace `tests/test_db.py` with actual create/insert/commit/reload/rollback/constraint tests. Test both in-memory unit DBs and a file-backed DB where WAL/locking matters.
@@ -514,6 +519,12 @@ Acceptance:
 ### M3 — Build transactional import service and CLI
 
 Dependencies: M1 + M2.
+
+Implemented: `wardriving/services/imports.py` shares typed import options/results across CLI and future HTTP. Sources stream into private hashed storage with byte limits; a POSIX cross-process nonblocking lock serializes import/recovery/cleanup. Imports reserve a hash-unique session, persist bounded batches in one transaction, check fingerprint inputs before collapsing exact repeats, aggregate counts/time bounds, and publish ready status atomically. Strict/fatal/persistence failures roll back new data while retaining failed-session diagnostics/originals. Explicit retry reuses the session ID and replaces attempt diagnostics/options. Interrupted imports are recovered under the same lock; cleanup removes generated orphan files only. `wardriving.cli` now exposes `import`, `inspect-session`, `recover-imports` and `cleanup-storage`, with JSON output and documented defaults in `docs/operations.md`. The parser now diagnoses optional radio integers outside SQLite's signed 64-bit range instead of allowing persistence failure.
+
+Validation: 36 service/CLI tests; all 143 tests pass. Coverage includes all sample counts, batch-boundary repeats, changed measurements, shared MACs across distinct sessions, strict/best-effort/capped warnings, explicit encoding/date retry, collision/failure rollback, thread/process competition, a process crash after actual writes followed by recovery/retry, cleanup, and bounded SQL/commit counts. Only temporary test databases/storage were used; original scans remain unchanged. Next: M4; no web server or UI is implemented yet.
+
+Implementation clarifications: the busy lock is acquired before staging, so competing imports return `busy` without first hashing the competing source or attaching a session ID. Service startup/each import recovers stale processing sessions only while owning that lock. POSIX local filesystem support is explicit; Windows/network-share locking is deferred. Successful-import count identities apply only to ready results; failed results retain attempted row counts but no published observations. Successful-session reprocessing and historical attempt logs remain deferred.
 
 1. Implement private source storage, streamed size/hash checks and session reservation; test path traversal filenames, repeated files and unsupported formats.
 2. Implement MAC/network upserts, exact observation deduplication, occurrence counts, and grouped summaries inside the import transaction.
@@ -542,6 +553,14 @@ Additional gates:
 
 Dependencies: M3.
 
+Implemented: `create_app(Settings)` and lifespan-managed engine/import-service startup; thin `main.py` ASGI entry with print-only inspection compatibility moved to `wardriving/inspect.py`; request-scoped SQLite read snapshots; shared paginated read queries and explicit Pydantic DTOs; API capability/upload/session/issue/network/observation/MAC-history endpoints; server-rendered upload/list/detail/diagnostic/history pages with local CSS. Startup requires an already migrated database and recovers stale imports under the existing lock without disturbing a live CLI importer. No schema changes or automatic initialization were introduced.
+
+Uploads use the shared M3 service in a worker thread. HTTP controls include streamed total-body and source-file limits, multipart part/count limits, host validation restricted to loopback names, same-origin writes, double-submit CSRF, no wildcard CORS, generic error DTOs, template escaping and CSP/privacy headers. The default HTML list includes all import statuses for management; the API defaults to completed-only. Read scan contents remain ready-only. Pagination/filter/order and count semantics are documented in `docs/operations.md`; channel arrays are capped at 32 distinct values with an explicit truncation flag. `/openapi.json` provides schemas without CDN-backed docs.
+
+Validation: 42 API/HTML integration tests; all 185 tests pass (one upstream Starlette HTTPX TestClient deprecation warning). Tests cover supplied fixture uploads, duplicate uploads, invalid/oversized/unsupported data, diagnostics and retry/date/encoding options, status visibility, filters/pagination/history, no/mixed GPS, safe HTML rendering, CSRF/origin/host checks, streamed body overflow without Content-Length, safe SQL errors, bounded query counts, startup recovery and live-import deferral, and nonblocking health/busy responses during import. A live Uvicorn localhost smoke test is also run against a temporary archive. No original samples were modified. Next: M5; no map endpoint or tile loading is implemented here.
+
+UI checkpoint: list/session/network/history layouts now use the implemented schema; map work can proceed against these DTOs. M5 must preserve the read-only identity/history contracts and add a precise CSP allowance for the configured tile provider, not weaken script/form protections.
+
 1. Implement `create_app`, settings injection, request-scoped DB sessions and thin root `main.py` ASGI entry. No database creation/import work at module import time.
 2. Define response/request schemas and implement read endpoints with stable pagination, counts and filters.
 3. Implement multipart upload route using the existing service, byte limits and outcome-to-status mapping. Add same-origin/host protections and safe error responses.
@@ -559,6 +578,12 @@ Acceptance:
 ### M5 — Implement bounded map API and Leaflet UI
 
 Dependencies: M4. This is the second UI-design checkpoint; reconsider layout only after real session/network data can be browsed.
+
+Implemented: `wardriving/services/map_queries.py` and typed `/api/map` FeatureCollections filter ready, valid-GPS observations before representative selection. SQLite window functions choose earliest matching reported time (NULL last), then observation ID, per session-network; observation mode returns distinct retained sightings. Query validation requires a finite bbox, handles antimeridian wrapping/seam aliases and inclusive geographic edges, and enforces a 5,000-feature hard cap with deterministic count/truncation metadata. Filters include session/MAC IDs, literal SSID/MAC search and inclusive-start/exclusive-end UTC times. No schema changes or imports are needed to use existing archives.
+
+The `/map` page uses pinned local Leaflet 1.9.4 and MarkerCluster 1.5.3 assets, retained licenses and checksums. It adds paginated session choices, filter controls, safe text-only point popups, clustering/spiderfying, selection fitting, debounced/cancelled/version-guarded requests, no-GPS/error/loading/truncation states, and map links from located sessions/MAC history. Popups remain readable during viewport refresh and circle clicks do not inadvertently collapse spiderfied points. Polar coordinates remain unmodified in the API/DB and receive explicit projection warnings instead of fake marker positions. Custom/disabled tiles and a lower server feature cap are configurable. Only the configured map image origin is permitted by CSP; scripts/forms stay self-only. Map Referer behavior sends only origin to satisfy tile-provider policy without search/identifier leakage. Policy/privacy/attribution and optional browser setup are documented in `docs/maps.md`.
+
+Validation: 42 map/API/asset tests plus 7 real Chromium/Uvicorn smoke tests. The normal suite passes 227 tests with 7 opt-in browser tests skipped; the browser suite separately passes all 7, and the combined browser-enabled run passes all 234 tests. One upstream Starlette HTTPX TestClient warning remains unsuppressed. Tests cover both sample variants, no/mixed GPS, filtered/tied/unknown-time representatives, identities across MACs/sessions, bbox/seam edges, deterministic caps/counts, invalid filters, nonready data, projection safety, precise tile CSP/config, checksum integrity, safe popups, coincident identities, stale-response rejection, tile/API errors and origin-only tile Referer. Browser tile requests are intercepted; none contact OSM. All archives used for tests are temporary and sample originals remain untouched. Next: M6; million-record latency and backup/restore/CI stabilization are not claimed complete.
 
 1. Implement shared geographic filters, valid bounds, representative-observation selection and GeoJSON DTOs. Write database/API tests before frontend work.
 2. Implement bbox validation, antimeridian handling, feature cap, matching counts and deterministic truncation. Test both network and observation modes if both ship.

@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', path='vendor/leaflet/leaflet.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', path='vendor/markercluster/MarkerCluster.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', path='vendor/markercluster/MarkerCluster.Default.css') }}">
+<script src="{{ url_for('static', path='vendor/leaflet/leaflet.js') }}" defer></script>
+<script src="{{ url_for('static', path='vendor/markercluster/leaflet.markercluster.js') }}" defer></script>
+<script src="{{ url_for('static', path='js/map.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<h1>Sighting map</h1>
+<p>Points mean <strong>Observed here</strong>, not estimated router locations. Blue points are sightings; numbered clusters group nearby returned points. Click a cluster to zoom or separate coincident points.</p>
+<p id="tile-privacy" class="notice">{% if tile_enabled %}The basemap requests tiles from an external provider, which receives your IP address and viewed map area. SSIDs and MACs are never included in tile URLs. No offline prefetching is performed.{% else %}Basemap tiles are disabled. Sightings still work without external tile requests.{% endif %}</p>
+<form id="map-filters" class="filters" method="get">
+  <label>Session <select name="session_id" id="map-session"><option value="">All completed sessions</option></select></label>
+  <label>SSID or MAC <input name="q" value="{{ filters.q }}" maxlength="200"></label>
+  <label>MAC ID (optional) <input name="mac_id" type="number" min="1" value="{{ filters.mac_id or '' }}"></label>
+  <label>From (UTC, inclusive) <input name="start" placeholder="2020-01-01T00:00:00Z" value="{{ filters.start.isoformat() if filters.start else '' }}"></label>
+  <label>Until (UTC, exclusive) <input name="end" placeholder="2021-01-01T00:00:00Z" value="{{ filters.end.isoformat() if filters.end else '' }}"></label>
+  <label>Points <select name="mode"><option value="networks" {% if filters.mode == 'networks' %}selected{% endif %}>One sighting per session-network</option><option value="observations" {% if filters.mode == 'observations' %}selected{% endif %}>All retained observations</option></select></label>
+  <button type="submit">Apply filters</button><button type="button" id="fit-session">Fit session / world</button>
+</form>
+<div class="session-picker">
+  <label>Find sessions by name <input id="session-search" maxlength="200"></label>
+  <button type="button" id="session-search-button">Find</button>
+  <button type="button" id="sessions-prev">Previous sessions</button>
+  <button type="button" id="sessions-next">Next sessions</button>
+  <span id="session-page-status" role="status"></span>
+</div>
+<p id="map-status" role="status" aria-live="polite">Loading map…</p>
+<p id="projection-warning" class="notice">The map projection cannot display latitudes beyond ±85.051129°. Such source coordinates remain unchanged and available in list views.</p>
+<p id="tile-status" role="status" aria-live="polite"></p>
+<div id="sighting-map" role="region" aria-label="Map of reported Wi-Fi sightings"></div>
+<p>Basemap attribution: <a href="{{ tile_attribution_url }}" rel="noopener noreferrer" id="tile-attribution">{{ tile_attribution }}</a>.</p>
+<p>Representative mode chooses the earliest located observation <em>within the current filters and viewport</em>, with observation ID breaking ties. Moving the map may change that representative. Counts exclude exact repeats; clustered or capped results are not a census of access points.</p>
+<noscript><p class="notice">The interactive map needs JavaScript. All scans remain available in <a href="/sessions">session and observation lists</a>.</p></noscript>
+<script id="map-config" type="application/json">{{ config | tojson }}</script>
+{% endblock %}

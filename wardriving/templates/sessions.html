@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% from '_tables.html' import pagination %}
+{% block content %}
+<h1>Scan sessions</h1>
+<section class="panel">
+  <h2>Import a capture</h2>
+  <p>NetStumbler text only; one file per session. Limit: {{ max_upload_bytes }} bytes. Originals are retained privately.</p>
+  <form action="/imports" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Scan file <input name="file" type="file" required></label>
+    <label>Encoding <select name="encoding"><option value="utf-8-sig">UTF-8 (optional BOM)</option><option value="cp1252">Windows-1252</option><option value="latin-1">Latin-1</option><option value="ascii">ASCII</option></select></label>
+    <label>Date fallback (only if missing) <input name="date_override" type="date"></label>
+    <label><input type="checkbox" name="strict" value="true"> Strict: fail on a rejected row</label>
+    <label><input type="checkbox" name="retry_failed" value="true"> Explicitly retry this file's failed import</label>
+    <button type="submit">Import scan</button>
+  </form>
+</section>
+<form method="get" class="filters">
+  <label>Session name <input name="q" value="{{ filters.q }}" maxlength="200"></label>
+  <label>Status <select name="status">{% for status in ['all','completed','ready','ready_with_warnings','processing','failed'] %}<option value="{{ status }}" {% if filters.status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></label>
+  <label>Reported start ≥ <input name="start" placeholder="2020-01-01T00:00:00Z" value="{{ filters.start.isoformat() if filters.start else '' }}"></label>
+  <label>Reported start &lt; <input name="end" placeholder="2021-01-01T00:00:00Z" value="{{ filters.end.isoformat() if filters.end else '' }}"></label>
+  <button type="submit">Filter</button>
+</form>
+{{ pagination(result, request) }}
+<div class="table-wrap"><table>
+<thead><tr><th>Session</th><th>Format / status</th><th>Reported time range</th><th>Networks / observations</th><th>Rows / exact repeats</th><th>GPS</th></tr></thead>
+<tbody>{% for row in result['items'] %}<tr>
+  <td><a href="/sessions/{{ row.id }}">{{ row.display_name }}</a></td>
+  <td>{{ row.format_variant or row.format_id }}<br>{{ row.status }}</td>
+  <td>{{ row.observed_start_at | utc }}<br>{{ row.observed_end_at | utc }}</td>
+  <td>{{ row.counts.network_count }} / {{ row.counts.observation_count }}</td>
+  <td>{{ row.counts.source_row_count }} / {{ row.counts.duplicate_row_count }}</td>
+  <td>{{ row.gps_coverage }}</td>
+</tr>{% else %}<tr><td colspan="6">No sessions match. Upload a NetStumbler text capture to begin.</td></tr>{% endfor %}</tbody>
+</table></div>
+{{ pagination(result, request) }}
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% from '_tables.html' import pagination, networks, issues %}
+{% block content %}
+<p><a href="/sessions">All sessions</a></p>
+<h1>{{ capture.display_name }}</h1>
+{% if request.query_params.get('already_imported') == '1' %}<p class="notice">This exact file was already imported. Its existing session is shown.</p>{% endif %}
+<p>Status: <strong>{{ capture.status }}</strong> · {{ capture.format_variant or capture.format_id }}</p>
+{% if capture.error_summary %}<p class="notice">Import failure: {{ capture.error_summary }}. Re-upload the original with the explicit retry option and any corrected encoding/date settings.</p>{% endif %}
+<dl>
+  <dt>Source filename</dt><dd>{{ capture.original_filename }}</dd>
+  <dt>Creator / parser</dt><dd>{{ capture.source_creator or 'Unknown' }} / {{ capture.parser_version }}</dd>
+  <dt>Source date / size</dt><dd>{{ capture.header_date or 'Unknown' }} / {{ capture.source_size_bytes }} bytes</dd>
+  <dt>Imported</dt><dd>{{ capture.imported_at | utc }}</dd>
+  <dt>Reported range</dt><dd>{{ capture.observed_start_at | utc }} – {{ capture.observed_end_at | utc }}</dd>
+  <dt>Reported span</dt><dd>{{ capture.duration_seconds if capture.duration_seconds is not none else 'Unknown' }} seconds</dd>
+  <dt>Networks / retained observations</dt><dd>{{ capture.counts.network_count }} / {{ capture.counts.observation_count }}</dd>
+  <dt>Source / accepted / rejected rows</dt><dd>{{ capture.counts.source_row_count }} / {{ capture.counts.accepted_row_count }} / {{ capture.counts.rejected_row_count }}</dd>
+  <dt>Exact repeated rows</dt><dd>{{ capture.counts.duplicate_row_count }}</dd>
+  <dt>Warnings / errors</dt><dd>{{ capture.counts.warning_count }} / {{ capture.counts.error_count }}</dd>
+  <dt>GPS coverage</dt><dd>{{ capture.gps_coverage }} ({{ capture.counts.located_observation_count }} located observations)</dd>
+</dl>
+<p>One network entry represents a MAC/SSID within this session. Observation count preserves different measurements; exact repeats contribute to occurrence counts. Failed attempts publish no observation data. Reported spans are not necessarily the scanner's actual runtime.</p>
+{% if capture.status in ['ready', 'ready_with_warnings'] %}
+  {% if capture.gps_coverage == 'none' %}<p class="notice">No GPS locations in this session. Browse the networks and observations below.</p>
+  {% elif capture.gps_coverage == 'partial' %}<p class="notice">This session has mixed GPS coverage. All observations remain in the lists. <a href="/map?session_id={{ capture.id }}">Map located sightings</a>.</p>
+  {% else %}<p><a href="/map?session_id={{ capture.id }}">Map located sightings in this session</a>.</p>{% endif %}
+{% endif %}
+<details><summary>Recorded import settings</summary><dl>
+{% for key, value in capture.import_options.items() %}<dt>{{ key }}</dt><dd>{{ value }}</dd>{% endfor %}
+</dl></details>
+<h2>Networks</h2>
+<form method="get" class="filters"><label>SSID or MAC <input name="q" value="{{ filters.q }}" maxlength="200"></label><button type="submit">Search</button></form>
+{{ pagination(result, request) }}
+{{ networks(result) }}
+{{ pagination(result, request) }}
+<h2><a href="/sessions/{{ capture.id }}/issues">Import diagnostics</a></h2>
+{{ issues(issue_preview) }}
+{% if issue_preview.total > 5 %}<p><a href="/sessions/{{ capture.id }}/issues">View all {{ issue_preview.total }} retained diagnostic details</a></p>{% endif %}
+{% endblock %}

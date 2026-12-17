@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-M0 establishes input facts and regression fixtures. M1 implements streaming parsing in `wardriving/parsers/`; `main.py` delegates to it for print-only inspection. M3 will implement persistence/deduplication. Parser events include metadata updates, observations, and structured issues; callers must treat fatal issues as import failures even if earlier observations were emitted.
+M0 establishes input facts and regression fixtures. M1 implements streaming parsing in `wardriving/parsers/`; `main.py` delegates to it for print-only inspection. M3 implements transactional persistence and exact-record deduplication in `wardriving/services/imports.py`; see [operations.md](operations.md) for CLI usage and limits. Parser events include metadata updates, observations, and structured issues; callers must treat fatal issues as import failures even if earlier observations were emitted.
 
 Limits default to 65,536 bytes per line and 1,000,000 candidate records. Detection inspects at most 65,536 prefix bytes. Supported encoding overrides are UTF-8 (with optional BOM), ASCII, Windows-1252, and Latin-1. The date override supplies an absent date; explicit source headers take precedence. No input is silently decoded with replacement by the parser.
 

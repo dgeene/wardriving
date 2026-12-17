@@ -170,7 +170,7 @@ def parse(stream: BinaryIO, options: ParseOptions | None = None) -> Iterator[Par
         for index in (10, 11, 12):
             try:
                 number = int(fields[index])
-                if number < 0 or (index == 12 and number == 0):
+                if number < 0 or number > 2**63 - 1 or (index == 12 and number == 0):
                     raise ValueError
                 numbers.append(number)
             except ValueError:

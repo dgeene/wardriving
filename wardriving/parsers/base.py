@@ -44,6 +44,12 @@ class ParseIssue:
     fatal: bool = False
 
 
+def fingerprint_input(raw_fields, observed_at):
+    """Versioned canonical input shared with collision checks on stored records."""
+    return json.dumps(['netstumbler-record-v1', raw_fields, observed_at.isoformat()],
+                      ensure_ascii=False, separators=(',', ':'))
+
+
 @dataclass(frozen=True)
 class ParsedObservation:
     mac: str
@@ -69,9 +75,7 @@ class ParsedObservation:
 
     @property
     def fingerprint_input(self) -> str:
-        return json.dumps(['netstumbler-record-v1', self.raw_fields,
-                           self.observed_at.isoformat()], ensure_ascii=False,
-                          separators=(',', ':'))
+        return fingerprint_input(self.raw_fields, self.observed_at)
 
     @property
     def record_fingerprint(self) -> str:

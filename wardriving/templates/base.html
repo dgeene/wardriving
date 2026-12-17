@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · Wardriving archive</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<header><a href="/sessions">Wardriving archive</a><a href="/map">Sighting map</a><span>Private localhost archive</span></header>
+<main>{% block content %}{% endblock %}</main>
+<footer>Reported sightings, not estimated access-point locations. Times are UTC. Only valid GPS sightings appear on the map.</footer>
+</body>
+</html>

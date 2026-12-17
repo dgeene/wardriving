@@ -1,0 +1,31 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+body { margin: 0; }
+header, footer { padding: 1rem 2rem; background: light-dark(#edf2f6, #20262c); }
+header { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; }
+main { max-width: 90rem; margin: 1.5rem auto; padding: 0 1.5rem; }
+footer { margin-top: 3rem; font-size: .85rem; }
+a { color: light-dark(#07589c, #8ec9ff); }
+.panel, .notice { padding: 1rem; border: 1px solid light-dark(#b9cbdc, #60758a); border-radius: .4rem; }
+.panel { margin-bottom: 1.5rem; }
+form, .filters { display: flex; flex-wrap: wrap; align-items: end; gap: .9rem; }
+label { display: flex; flex-direction: column; gap: .25rem; }
+label:has(input[type=checkbox]) { display: block; }
+input, select, button { font: inherit; max-width: 100%; box-sizing: border-box; padding: .4rem; }
+button { cursor: pointer; }
+.pagination { display: flex; gap: 1rem; align-items: center; margin: 1rem 0; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; text-align: left; }
+th, td { border-bottom: 1px solid light-dark(#cbd3dc, #4a525b); padding: .65rem; vertical-align: top; }
+th { background: light-dark(#f3f5f7, #20262c); }
+.ssid { white-space: pre-wrap; overflow-wrap: anywhere; }
+code { white-space: nowrap; }
+dl { display: grid; grid-template-columns: minmax(9rem, 17rem) 1fr; gap: .4rem 1rem; }
+dt { font-weight: 600; } dd { margin: 0; overflow-wrap: anywhere; }
+.issues { overflow-wrap: anywhere; }
+#sighting-map { height: min(65vh, 45rem); min-height: 25rem; border: 1px solid #60758a; color-scheme: light; color: #16202b; }
+.session-picker { display: flex; gap: .65rem; flex-wrap: wrap; align-items: end; margin: 1rem 0; }
+#map-status[data-state=error], #map-status[data-state=truncated], #tile-status { font-weight: 600; }
+.leaflet-popup-content article { max-height: 22rem; overflow-y: auto; overflow-wrap: anywhere; }
+.leaflet-popup-content h3 { margin: .25rem 0; }
+.leaflet-popup-content p { margin: .45rem 0; }
+@media (max-width: 40rem) { main { padding: 0 .75rem; } dl { display: block; } dd { margin-bottom: .6rem; } }

@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Request failed</h1><p class="notice">{{ message }}</p>
+{% if session_id %}<p><a href="/sessions/{{ session_id }}">View import session</a></p>{% endif %}
+<p><a href="/sessions">Return to sessions / upload</a></p>
+{% endblock %}

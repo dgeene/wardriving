@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% from '_tables.html' import pagination, issues %}
+{% block content %}
+<p><a href="/sessions/{{ session_id }}">Back to session</a></p>
+<h1>Import diagnostics</h1>
+{{ pagination(result, request) }}
+{{ issues(result) }}
+{{ pagination(result, request) }}
+{% endblock %}

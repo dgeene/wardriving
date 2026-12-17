@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% from '_tables.html' import pagination, networks %}
+{% block content %}
+<p><a href="/sessions">All sessions</a></p>
+<h1>MAC history</h1>
+<p><code>{{ result.address }}</code> · <a href="/map?mac_id={{ result.id }}">Map located sightings for this MAC</a></p>
+<p>All completed-session MAC/SSID entries, including sessions without GPS. An observed address is not proof of one permanent physical device.</p>
+{{ pagination(result, request) }}
+{{ networks(result) }}
+{{ pagination(result, request) }}
+{% endblock %}

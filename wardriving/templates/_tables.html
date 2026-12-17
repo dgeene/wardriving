@@ -1,0 +1,28 @@
+{% macro pagination(result, request) %}
+<nav class="pagination" aria-label="Pagination">
+  {% if result.page > 1 %}<a rel="prev" href="{{ request.url.include_query_params(page=result.page - 1) }}">Previous</a>{% endif %}
+  <span>{{ result.total }} results · Page {{ result.page }}</span>
+  {% if result.page * result.limit < result.total %}<a rel="next" href="{{ request.url.include_query_params(page=result.page + 1) }}">Next</a>{% endif %}
+</nav>
+{% endmacro %}
+
+{% macro networks(result) %}
+<div class="table-wrap"><table>
+  <thead><tr><th>SSID</th><th>MAC</th><th>Session</th><th>First / last reported</th><th>Observations / located</th><th>Channels</th></tr></thead>
+  <tbody>{% for row in result['items'] %}<tr>
+    <td><a class="ssid" href="/networks/{{ row.id }}">{{ row.ssid if row.ssid else 'Empty/hidden SSID' }}</a></td>
+    <td><a href="/macs/{{ row.mac_id }}"><code>{{ row.mac }}</code></a></td>
+    <td><a href="/sessions/{{ row.session_id }}">{{ row.session_name }}</a></td>
+    <td>{{ row.first_seen_at | utc }}<br>{{ row.last_seen_at | utc }}</td>
+    <td>{{ row.observation_count }} / {{ row.located_observation_count }}</td>
+    <td>{{ row.channels | join(', ') }}{% if row.channels_truncated %} (more){% endif %}</td>
+  </tr>{% else %}<tr><td colspan="6">No networks match.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endmacro %}
+
+{% macro issues(result) %}
+<ul class="issues">{% for issue in result['items'] %}
+  <li><strong>{{ issue.severity }}</strong> {{ issue.code }}{% if issue.line_number %} · line {{ issue.line_number }}{% endif %}: {{ issue.message }}</li>
+{% else %}<li>No retained diagnostic details.</li>{% endfor %}</ul>
+{% if result.omitted_issue_count %}<p>{{ result.omitted_issue_count }} diagnostic details omitted by the storage cap; totals still include them.</p>{% endif %}
+{% endmacro %}

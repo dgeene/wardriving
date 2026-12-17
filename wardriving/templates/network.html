@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% from '_tables.html' import pagination %}
+{% block content %}
+<p><a href="/sessions/{{ result.network.session_id }}">Session: {{ result.network.session_name }}</a> · <a href="/macs/{{ result.network.mac_id }}">MAC history</a></p>
+<h1 class="ssid">{{ result.network.ssid if result.network.ssid else 'Empty/hidden SSID' }}</h1>
+<p><code>{{ result.network.mac }}</code> · {{ result.total }} retained observations</p>
+<p>Coordinates are scanner-reported sightings, not physical AP estimates. Signal values are source-specific raw values, not assumed dBm. Unavailable or unknown signal is not treated as a real strength measurement.</p>
+{{ pagination(result, request) }}
+<div class="table-wrap"><table>
+<thead><tr><th>UTC time</th><th>Source line / occurrences</th><th>GPS status / latitude / longitude</th><th>Type / channel</th><th>Signal status / raw SNR, signal, noise</th><th>Other source fields</th></tr></thead>
+<tbody>{% for row in result['items'] %}<tr>
+  <td>{{ row.observed_at | utc }}</td><td>{{ row.source_line_number }} / {{ row.occurrence_count }}</td>
+  <td>{{ row.location_status }}<br>{{ row.latitude if row.latitude is not none else 'Unknown' }} / {{ row.longitude if row.longitude is not none else 'Unknown' }}</td>
+  <td>{{ row.network_type or 'Unknown' }} / {{ row.channel if row.channel is not none else 'Unknown' }}</td>
+  <td>{{ row.signal_status }} · {{ row.signal_unit }}<br>{% if row.signal_status == 'reported' %}{{ row.snr_raw }} / {{ row.signal_raw }} / {{ row.noise_raw }}{% else %}Not available as a normal signal measurement (raw: {{ row.snr_raw }} / {{ row.signal_raw }} / {{ row.noise_raw }}){% endif %}</td>
+  <td><details><summary>Radio / name</summary><dl>
+    <dt>Source name</dt><dd>{{ row.source_name if row.source_name is not none else 'Unknown' }}</dd>
+    <dt>Flags / channel bits</dt><dd>{{ row.flags_raw or 'Unknown' }} / {{ row.channel_bits_raw or 'Unknown' }}</dd>
+    <dt>Beacon interval (raw)</dt><dd>{{ row.beacon_interval_raw if row.beacon_interval_raw is not none else 'Unknown' }}</dd>
+    <dt>Data rate (raw)</dt><dd>{{ row.data_rate_raw if row.data_rate_raw is not none else 'Unknown' }}</dd>
+  </dl></details></td>
+</tr>{% else %}<tr><td colspan="6">No observations on this page.</td></tr>{% endfor %}</tbody>
+</table></div>
+{{ pagination(result, request) }}
+{% endblock %}

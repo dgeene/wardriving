@@ -2,3 +2,12 @@
 .vscode
 __pycache__/
 .pytest_cache
+/wardriving.sqlite3
+/wardriving.sqlite3-wal
+/wardriving.sqlite3-shm
+/wardriving.sqlite3.import.lock
+/wardriving.sqlite3.sources/
+create_database.sql
+db_diagram.md
+sample_data/
+
